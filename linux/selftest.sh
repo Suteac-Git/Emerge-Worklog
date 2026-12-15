@@ -10,7 +10,7 @@ RUN=()
 if [ -z "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ] && command -v xvfb-run >/dev/null; then
     RUN=(xvfb-run -a -s "-screen 0 1600x1000x24")
 fi
-EMERGE_WORKLOG_DATA="$TMP/data" WORKLOG_SELFTEST="$RESULT" timeout 150 "${RUN[@]}" "$BIN" > "$TMP/out.txt" 2>&1
+EMERGE_WORKLOG_DATA="$TMP/data" WORKLOG_SELFTEST="$RESULT" timeout 360 "${RUN[@]}" "$BIN" > "$TMP/out.txt" 2>&1
 CODE=$?
 if [ ! -f "$RESULT" ]; then
     echo "self-test: FAIL (the app didn't finish; exit code $CODE)"

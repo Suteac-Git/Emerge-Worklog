@@ -41,7 +41,7 @@ TMP="$(mktemp -d)"
 RESULT="$TMP/result.json"
 EMERGE_WORKLOG_DATA="$TMP/data" WORKLOG_SELFTEST="$RESULT" "$APP/Contents/MacOS/Emerge Worklog" &
 PID=$!
-for _ in $(seq 1 120); do
+for _ in $(seq 1 360); do   # up to 6 minutes: slow Intel VMs
     kill -0 "$PID" 2>/dev/null || break
     sleep 1
 done

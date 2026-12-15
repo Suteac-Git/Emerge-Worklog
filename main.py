@@ -136,6 +136,15 @@ def self_test(api, window, out: Path) -> None:
         exp = api.export(month)
         result["export"] = exp.get("path") or exp.get("error")
         result["export_ok"] = bool(exp.get("path")) and Path(exp["path"]).exists()
+        # Slow machines (GitHub's Intel Macs have no graphics card) can take
+        # longer than pywebview's own 20 s limit to show the page, so wait here
+        # first and record how long each step took.
+        t0 = time.monotonic()
+        result["window_shown"] = window.events.shown.wait(180)
+        result["page_loaded"] = window.events.loaded.wait(180)
+        ready = getattr(window.events, "_pywebviewready", None)   # pywebview internal; may be renamed
+        result["bridge_ready"] = ready.wait(180) if ready else None
+        result["seconds_to_ready"] = round(time.monotonic() - t0, 1)
         for _ in range(60):
             if window.evaluate_js("typeof S !== 'undefined' && !!S.mv"):
                 result["ui_loaded"] = True
