@@ -1,8 +1,11 @@
-pywebview>=6.0
-openpyxl>=3.1
-pyinstaller>=6.0
+# Upper bounds keep a release build from silently picking up a new major
+# version. openpyxl writes the exported spreadsheet, so it is held to 3.1.x:
+# tests/test_excel_lock.py must pass before moving it.
+pywebview>=6.0,<7
+openpyxl>=3.1,<3.2
+pyinstaller>=6.0,<7
 pillow>=10.0
 # Linux shows the app through Qt (bundled into the build).
 qtpy>=2.4; sys_platform == "linux"
-PyQt6>=6.6; sys_platform == "linux"
-PyQt6-WebEngine>=6.6; sys_platform == "linux"
+PyQt6>=6.6,<7; sys_platform == "linux"
+PyQt6-WebEngine>=6.6,<7; sys_platform == "linux"

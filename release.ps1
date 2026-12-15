@@ -9,6 +9,12 @@ $tag = "v$($Version.TrimStart('v'))"
 
 if (git status --porcelain) { throw "Commit and push your changes before releasing." }
 
+# Every test must pass, including the frozen-spreadsheet check (tests\test_excel_lock.py).
+$py = & "$PSScriptRoot\find_python.ps1"
+& $py -m pip install --disable-pip-version-check --quiet -r requirements.txt
+& $py -m unittest discover -s tests -t .
+if ($LASTEXITCODE -ne 0) { throw "Tests failed. Not releasing." }
+
 & "$PSScriptRoot\build.ps1" -Clean
 $exe = "release\Emerge Worklog.exe"
 
