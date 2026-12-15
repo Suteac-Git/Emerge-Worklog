@@ -7,6 +7,7 @@ from __future__ import annotations
 import copy
 import json
 import os
+import shutil
 import sys
 from pathlib import Path
 
@@ -37,29 +38,63 @@ def default_export_dir() -> str:
 
 
 def _read(path: Path, default):
-    if not path.exists():
+    """The saved data, falling back to the .bak copy if the file is missing
+    or damaged (e.g. the PC lost power mid-save)."""
+    bak = path.with_suffix(path.suffix + ".bak")
+    if not path.exists() and not bak.exists():
         return copy.deepcopy(default)
     try:
         return json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError):
-        bak = path.with_suffix(path.suffix + ".bak")
         if bak.exists():
             return json.loads(bak.read_text(encoding="utf-8"))
         raise
 
 
 def _write(path: Path, data) -> None:
+    """Atomic save. The file on disk is always either the old or the new
+    version, never missing or half-written, and the old one is kept as .bak."""
     tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+    with open(tmp, "w", encoding="utf-8") as fh:
+        fh.write(json.dumps(data, indent=2))
+        fh.flush()
+        os.fsync(fh.fileno())
     if path.exists():
-        bak = path.with_suffix(path.suffix + ".bak")
         try:
-            if bak.exists():
-                bak.unlink()
-            path.replace(bak)
+            shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
         except OSError:
             pass
-    tmp.replace(path)
+    os.replace(tmp, path)
+
+
+class AlreadyRunning(Exception):
+    """Another copy of the app already has this data folder open."""
+
+
+class InstanceLock:
+    """Only one copy of the app may use a data folder at a time. Two open
+    windows would each keep their own list of entries in memory and overwrite
+    each other's saves. The OS releases the lock if the app crashes."""
+
+    def __init__(self, root: Path):
+        root.mkdir(parents=True, exist_ok=True)
+        self.path = root / "app.lock"
+        self._fh = open(self.path, "a+")
+        try:
+            if os.name == "nt":
+                import msvcrt
+                self._fh.seek(0)
+                msvcrt.locking(self._fh.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+                fcntl.flock(self._fh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError:
+            self._fh.close()
+            raise AlreadyRunning() from None
+
+    def release(self) -> None:
+        if self._fh and not self._fh.closed:
+            self._fh.close()   # closing the file releases the lock
 
 
 class Store:

@@ -94,23 +94,31 @@ def show_startup_error(exc: BaseException) -> None:
         steps = ("If this keeps happening, install the Microsoft Edge WebView2 Runtime "
                  "(search for \"WebView2 Runtime\" on microsoft.com), then try again.")
     where = f"\n\nDetails were saved to:\n{log}" if log else ""
-    message = f"Emerge Worklog couldn't start.\n\n{steps}{where}\n\nError: {exc}"
+    show_message(f"Emerge Worklog couldn't start.\n\n{steps}{where}\n\nError: {exc}")
+
+
+def show_message(message: str, error: bool = True) -> None:
+    """A native message box, shown before (or without) the app's window."""
     try:
         if sys.platform == "win32":
             import ctypes
-            ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, 0x10)  # MB_ICONERROR
+            icon = 0x10 if error else 0x40   # MB_ICONERROR / MB_ICONINFORMATION
+            ctypes.windll.user32.MessageBoxW(None, message, APP_NAME, icon)
         elif sys.platform == "darwin":
             import subprocess
             quoted = message.replace("\\", "\\\\").replace('"', '\\"')
-            subprocess.run(["osascript", "-e", f'display alert "{APP_NAME}" message "{quoted}" as critical'],
+            kind = " as critical" if error else ""
+            subprocess.run(["osascript", "-e", f'display alert "{APP_NAME}" message "{quoted}"{kind}'],
                            timeout=600)
         else:
             import shutil
             import subprocess
             if shutil.which("zenity"):
-                subprocess.run(["zenity", "--error", "--title", APP_NAME, "--no-markup", "--text", message], timeout=600)
+                subprocess.run(["zenity", "--error" if error else "--info", "--title", APP_NAME, "--no-markup",
+                                "--text", message], timeout=600)
             elif shutil.which("kdialog"):
-                subprocess.run(["kdialog", "--title", APP_NAME, "--error", message], timeout=600)
+                subprocess.run(["kdialog", "--title", APP_NAME, "--error" if error else "--msgbox", message],
+                               timeout=600)
             else:
                 raise OSError("no dialog")
     except Exception:
@@ -168,6 +176,14 @@ def main():
     global UNBLOCKED
     UNBLOCKED = unblock_own_files()
     linux_web_view_setup()
+    from worklog.storage import AlreadyRunning, InstanceLock
+    try:
+        lock = InstanceLock(DATA_DIR)   # held until the app closes
+    except AlreadyRunning:
+        show_message("Emerge Worklog is already open. Look for its window: it may be minimized or behind "
+                     "another window.\n\nOnly one copy can be open at a time, so your entries are never "
+                     "saved over by another window.", error=False)
+        return
     import webview
     from worklog.api import Api
 
@@ -187,7 +203,10 @@ def main():
     # No browser cache between runs: a kept cache made updated versions show the
     # previous version's screens. All data is saved by the app, not the browser.
     remove_old_browser_cache()
-    webview.start(func, gui=gui, debug=bool(os.environ.get("WORKLOG_DEBUG")), private_mode=True)
+    try:
+        webview.start(func, gui=gui, debug=bool(os.environ.get("WORKLOG_DEBUG")), private_mode=True)
+    finally:
+        lock.release()
 
 
 def remove_old_browser_cache() -> None:

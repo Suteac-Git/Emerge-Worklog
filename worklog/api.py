@@ -40,6 +40,35 @@ def _safe(fn):
     return wrapper
 
 
+def _check_folder(folder) -> None:
+    """Make sure the export folder exists and the app may save in it, with a
+    message that says how to fix it if not. macOS asks once before an app may
+    use Documents; if that was declined, every save there fails. Windows'
+    "Controlled folder access" can block Documents the same way."""
+    if not folder or not str(folder).strip():
+        raise ValueError("Choose an export folder first (Settings > Export folder).")
+    p = Path(folder)
+    try:
+        p.mkdir(parents=True, exist_ok=True)
+        probe = p / f".emerge-worklog-{os.getpid()}.tmp"
+        probe.write_bytes(b"")
+        probe.unlink()
+    except PermissionError:
+        if sys.platform == "darwin":
+            how = ("Open System Settings > Privacy & Security > Files and Folders, find Emerge Worklog and "
+                   "turn on the folder it needs (usually Documents). Or choose a different export folder.")
+        elif sys.platform == "win32":
+            how = ("If Windows Security showed \"Unauthorized changes blocked\", allow Emerge Worklog under "
+                   "Windows Security > Virus & threat protection > Manage ransomware protection > Allow an app through "
+                   "Controlled folder access. Or choose a different export folder.")
+        else:
+            how = "Choose a different export folder."
+        raise ValueError(f"Emerge Worklog isn't allowed to save in {p}. {how}") from None
+    except OSError as ex:
+        raise ValueError(f"Couldn't use the export folder {p} ({ex.strerror or ex}). "
+                         "Choose a different export folder.") from None
+
+
 class Api:
     def __init__(self, store: Store | None = None):
         self._store = store or Store()
@@ -248,6 +277,7 @@ class Api:
         entries = self._store.month_entries(month)
         if not entries:
             raise ValueError("There are no entries for this month yet.")
+        _check_folder(self._s["export_dir"])
         path = export.export_month(entries, self._s, month, self._s["export_dir"])
         return {"path": str(path)}
 
