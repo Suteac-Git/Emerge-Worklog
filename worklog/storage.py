@@ -67,6 +67,24 @@ def _write(path: Path, data) -> None:
     os.replace(tmp, path)
 
 
+LOG_LIMIT = 1_000_000   # bytes; error.log moves to error.log.1 past this
+
+
+def append_error_log(root: Path, title: str, text: str) -> Path | None:
+    """Add to <root>/error.log, keeping it (and one older error.log.1) small."""
+    from datetime import datetime
+    try:
+        root.mkdir(parents=True, exist_ok=True)
+        log = root / "error.log"
+        if log.exists() and log.stat().st_size > LOG_LIMIT:
+            os.replace(log, root / "error.log.1")
+        with open(log, "a", encoding="utf-8") as fh:
+            fh.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] {title}\n{text}")
+        return log
+    except OSError:
+        return None
+
+
 class AlreadyRunning(Exception):
     """Another copy of the app already has this data folder open."""
 
@@ -148,7 +166,8 @@ class Store:
         folder.mkdir(exist_ok=True)
         path = folder / f"{label}-{datetime.now():%Y%m%d-%H%M%S-%f}.json"
         path.write_text(json.dumps(self.entries if data is None else data, indent=2), encoding="utf-8")
-        for old in sorted(folder.glob("*.json"), key=lambda q: q.stat().st_mtime)[:-keep]:
+        # Keep `keep` of each kind, so settings backups never push out entry backups.
+        for old in sorted(folder.glob(f"{label}-[0-9]*.json"), key=lambda q: q.stat().st_mtime)[:-keep]:
             try:
                 old.unlink()
             except OSError:

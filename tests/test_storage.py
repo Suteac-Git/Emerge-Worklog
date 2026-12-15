@@ -17,7 +17,8 @@ sys.path.insert(0, str(APP))
 
 from worklog import api as api_mod  # noqa: E402
 from worklog.api import Api  # noqa: E402
-from worklog.storage import AlreadyRunning, InstanceLock, Store  # noqa: E402
+from worklog import storage  # noqa: E402
+from worklog.storage import AlreadyRunning, InstanceLock, Store, append_error_log  # noqa: E402
 from tests.fixture import MONTH, SETTINGS  # noqa: E402
 
 
@@ -59,6 +60,26 @@ class SafeSaves(Base):
 
     def test_fresh_folder_is_empty(self):
         self.assertEqual(Store(self.tmp).entries, [])
+
+
+class BackupsAndLog(Base):
+    def test_each_kind_of_backup_keeps_its_own_history(self):
+        s = Store(self.tmp)
+        for _ in range(3):
+            s.backup("before-import", keep=2)
+        for _ in range(5):
+            s.backup("settings-before-import", {"x": 1}, keep=2)
+        names = sorted(q.name for q in (self.tmp / "backups").glob("*.json"))
+        self.assertEqual(sum(n.startswith("before-import-") for n in names), 2)
+        self.assertEqual(sum(n.startswith("settings-before-import-") for n in names), 2)
+
+    def test_error_log_stays_small(self):
+        with mock.patch.object(storage, "LOG_LIMIT", 200):
+            for i in range(20):
+                append_error_log(self.tmp, "test", "x" * 50)
+        self.assertLessEqual((self.tmp / "error.log").stat().st_size, 200 + 100)
+        self.assertTrue((self.tmp / "error.log.1").exists())
+        self.assertEqual(sorted(q.name for q in self.tmp.glob("error.log*")), ["error.log", "error.log.1"])
 
 
 class OneCopyAtATime(Base):

@@ -179,6 +179,28 @@ function newForm(dateIso) {
   S.chained = false; S.remember = { out: false, ret: false }; S.preview = null;
 }
 
+// Has the Daily Entry form got typing that hasn't been saved?
+function formHasChanges() {
+  const f = S.form;
+  if (!f) return false;
+  if (S.editingId) {
+    const row = S.mv && S.mv.rows.find((r) => r.entry.id === S.editingId);
+    if (!row) return false;
+    const keys = ["date", "school", ...TIME_FIELDS, "activities", "miles_out", "miles_ret", "dep_from", "ret_where"];
+    return keys.some((k) => String(f[k] ?? "") !== String(row.entry[k] ?? ""));
+  }
+  return !!(f.school || TIME_FIELDS.some((k) => f[k] != null) || (f.activities || "").trim());
+}
+
+// Ask before throwing away an unsaved entry. Resolves true to go ahead.
+async function okToDiscardForm() {
+  if (!formHasChanges()) return true;
+  const k = await dialog({ title: S.editingId ? "Discard your changes to this entry?" : "Discard the entry you started?",
+    body: "<p>It hasn't been saved yet.</p>",
+    buttons: [{ key: "cancel", label: "Keep editing" }, { key: "ok", label: "Discard", kind: "danger" }] });
+  return k === "ok";
+}
+
 function loadDraft(d) {
   badTimes.clear();
   S.form = Object.assign(blankForm(d.date), d);
@@ -795,9 +817,11 @@ function renderLog() {
   $$("[data-row]").forEach((tr) => tr.addEventListener("click", (ev) => {
     const del = ev.target.closest("[data-del]");
     if (del) { deleteEntry(find(del.dataset.del)); return; }
-    loadEntry(find(tr.dataset.row)); setView("entry");
+    const e = find(tr.dataset.row);
+    if (e.id === S.editingId) { setView("entry"); return; }
+    okToDiscardForm().then((ok) => { if (ok) { loadEntry(e); setView("entry"); } });
   }));
-  const onNew = () => { newForm(); setView("entry"); };
+  const onNew = async () => { if (await okToDiscardForm()) { newForm(); setView("entry"); } };
   ["#new-entry", "#new-entry2"].forEach((id) => { const b = $(id); if (b) b.onclick = onNew; });
   ["#import-btn", "#import-btn2"].forEach((id) => { const b = $(id); if (b) b.onclick = importFlow; });
 }
@@ -1245,6 +1269,7 @@ async function start() {
     $("#export-btn").onclick = exportFlow;
     const go = async (by) => {
       if (S.dirty) { toast("Save or discard your settings first.", { err: true }); return; }
+      if (!(await okToDiscardForm())) return;
       S.month = shiftMonth(S.month, by); await loadMonth();
       newForm();
       render();

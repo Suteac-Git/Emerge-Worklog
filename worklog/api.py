@@ -15,7 +15,7 @@ from datetime import date, datetime
 from pathlib import Path
 
 from . import core, export, importer, settings_io
-from .storage import Store
+from .storage import Store, append_error_log
 
 
 def _safe(fn):
@@ -27,11 +27,8 @@ def _safe(fn):
             return {"error": str(ex)}
         except Exception as ex:  # surface anything unexpected to the UI
             traceback.print_exc()
-            log = None
             try:
-                log = Path(a[0]._store.root) / "error.log"
-                with open(log, "a", encoding="utf-8") as fh:
-                    fh.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] {fn.__name__}\n{traceback.format_exc()}")
+                log = append_error_log(Path(a[0]._store.root), fn.__name__, traceback.format_exc())
             except Exception:
                 log = None
             where = f" Details were saved to {log}." if log else ""

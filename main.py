@@ -39,14 +39,8 @@ def unblock_own_files() -> int:
 
 
 def log_error(text: str):
-    try:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        log = DATA_DIR / "error.log"
-        with open(log, "a", encoding="utf-8") as fh:
-            fh.write(f"\n[{datetime.now():%Y-%m-%d %H:%M:%S}] startup\n{text}")
-        return log
-    except OSError:
-        return None
+    from worklog.storage import append_error_log
+    return append_error_log(DATA_DIR, "startup", text)
 
 
 def linux_package(lib: str) -> str:
