@@ -161,13 +161,17 @@ class Store:
     def backup(self, label: str, data=None, keep: int = 20) -> Path:
         """Copy `data` (default: all entries) to backups/<label>-<timestamp>.json
         (newest `keep` kept)."""
-        from datetime import datetime
+        from datetime import datetime, timedelta
         folder = self.root / "backups"
         folder.mkdir(exist_ok=True)
-        path = folder / f"{label}-{datetime.now():%Y%m%d-%H%M%S-%f}.json"
+        # Windows' clock can return the same time for two quick backups; nudge the stamp so
+        # neither overwrites the other. Names then sort oldest-first.
+        stamp = datetime.now()
+        while (path := folder / f"{label}-{stamp:%Y%m%d-%H%M%S-%f}.json").exists():
+            stamp += timedelta(microseconds=1)
         path.write_text(json.dumps(self.entries if data is None else data, indent=2), encoding="utf-8")
         # Keep `keep` of each kind, so settings backups never push out entry backups.
-        for old in sorted(folder.glob(f"{label}-[0-9]*.json"), key=lambda q: q.stat().st_mtime)[:-keep]:
+        for old in sorted(folder.glob(f"{label}-[0-9]*.json"), key=lambda q: q.name)[:-keep]:
             try:
                 old.unlink()
             except OSError:

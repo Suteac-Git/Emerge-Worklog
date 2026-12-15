@@ -73,6 +73,18 @@ class BackupsAndLog(Base):
         self.assertEqual(sum(n.startswith("before-import-") for n in names), 2)
         self.assertEqual(sum(n.startswith("settings-before-import-") for n in names), 2)
 
+    def test_quick_backups_never_overwrite_each_other(self):
+        # Windows' clock can give two quick backups the same time.
+        from datetime import datetime
+        frozen = datetime(2026, 12, 15, 9, 0, 0)
+        s = Store(self.tmp)
+        with mock.patch("datetime.datetime") as dt:
+            dt.now.return_value = frozen
+            paths = [s.backup("before-import", {"n": i}, keep=2) for i in range(3)]
+        self.assertEqual(len(set(paths)), 3)
+        kept = sorted(q.name for q in (self.tmp / "backups").glob("before-import-*.json"))
+        self.assertEqual([json.loads((self.tmp / "backups" / n).read_text())["n"] for n in kept], [1, 2])
+
     def test_error_log_stays_small(self):
         with mock.patch.object(storage, "LOG_LIMIT", 200):
             for i in range(20):
