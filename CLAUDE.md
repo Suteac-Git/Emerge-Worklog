@@ -145,6 +145,23 @@ and still passes.
 
 ---
 
+## The CEO's Dec 9 Mac report: "the arrival where field is null"
+
+Her screenshot shows columns A to I of one row: Arapahoe, departed 6:00 AM from Home-Wilmington,
+arrived 9:15 AM at **Arapahoe-Arapahoe**, 122 miles. So column G (Arrived Where) is filled in there. The
+return-trip Arrived Where (column O) is cut off. Replaying her setup through the real screens on a fresh
+install (home Home-Wilmington, school Arapahoe at Arapahoe-Arapahoe, 122 miles), with a headless browser
+on Linux:
+
+- **Version from Dec 9 (577e3ba):** G and M filled, but E and O said `Home` (the placeholder home from
+  before Settings were saved) and both miles were blank. Fixed on Dec 10 in 70b8057. Since d895958, any
+  blank place column is flagged before export.
+- **Current version:** every place column is filled (E/O Home-Wilmington, G/M Arapahoe-Arapahoe, 122 miles
+  each way), for a school day and for a work-from-home day.
+
+Not reproduced on the current version. To close it, I need to know which column she meant (G or O) and
+which version she tested. If it still happens, send the exported file.
+
 ## Open questions for the maintainer
 
 1. **What exactly goes wrong on Mac?** Does it refuse to open ("damaged", "can't be opened", "not supported on
