@@ -425,7 +425,7 @@ function needsSetup() {
 }
 
 function setupCard() {
-  return `<div class="card card-pad" style="margin-bottom:20px;border-color:#c7d7fe;background:var(--accent-soft)">
+  return `<div class="card card-pad" style="margin-bottom:20px;border-color:var(--accent-line);background:var(--accent-soft)">
     <h2>Welcome. Set up the app first.</h2>
     <p class="sub" style="margin:4px 0 0;color:var(--ink-2)">Enter your <b>name</b> under People and your <b>schools</b> exactly as they're coded for payroll.
     Add the one-way miles you know to the mileage table. Unknown legs can be saved to the table later, while you enter a day. Then click <b>Save settings</b>.</p>
