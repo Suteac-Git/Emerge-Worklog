@@ -12,6 +12,8 @@ const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const clone = (o) => JSON.parse(JSON.stringify(o));
+const IS_MAC = /Mac/.test(navigator.platform || navigator.userAgent);
+const SAVE_KEY = IS_MAC ? "⌘S" : "Ctrl+S";
 const money = (n) => "$" + Number(n || 0).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 const ICON = {
@@ -463,7 +465,7 @@ function renderEntry() {
 
       <div class="form-foot">
         ${editing ? `<button class="btn danger" id="delete-entry">${ICON.trash} Delete</button>` : `<button class="btn ghost" id="clear-form">Clear</button>`}
-        <span class="help" style="color:var(--muted);font-size:12px">Ctrl+S to save</span>
+        <span class="help" style="color:var(--muted);font-size:12px">${SAVE_KEY} to save</span>
         <div class="spacer"></div>
         ${nextLabel
           ? `<button class="btn" id="save-only">${editing ? "Update only" : "Save only"}</button>
@@ -1244,7 +1246,7 @@ async function start() {
     const go = async (by) => {
       if (S.dirty) { toast("Save or discard your settings first.", { err: true }); return; }
       S.month = shiftMonth(S.month, by); await loadMonth();
-      if (!S.editingId) newForm(); else { newForm(); }
+      newForm();
       render();
     };
     $("#prev-month").onclick = () => go(-1).catch(fail);

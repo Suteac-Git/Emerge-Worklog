@@ -140,6 +140,12 @@ button, input, select, textarea { font: inherit; color: inherit; }
   height: 36px; padding: 0 11px; border: 1px solid var(--line-2); border-radius: 8px; background: white;
   outline: none; width: 100%; transition: border-color .12s, box-shadow .12s;
 }
+/* Same look on every system: Mac (WebKit) otherwise draws its own grey pop-up
+   button that ignores the height, padding and border above. */
+select.select {
+  -webkit-appearance: none; appearance: none; padding-right: 30px;
+  background: white url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%236b7280' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center;
+}
 textarea.input { height: auto; min-height: 92px; padding: 9px 11px; resize: vertical; line-height: 1.45; }
 .input:focus, .select:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(37, 99, 235, .15); }
 .input.invalid { border-color: var(--bad); box-shadow: 0 0 0 3px rgba(220, 38, 38, .12); }
@@ -269,7 +275,7 @@ textarea.input { height: auto; min-height: 92px; padding: 9px 11px; resize: vert
 .rate-input span { color: var(--muted); }
 .savebar {
   position: sticky; bottom: -40px; margin: 20px -28px -40px; padding: 14px 28px; background: rgba(255,255,255,.96);
-  border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; backdrop-filter: blur(4px);
+  border-top: 1px solid var(--line); display: flex; align-items: center; gap: 12px; -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
 }
 .savebar .spacer { flex: 1; }
 .note { font-size: 12px; color: var(--muted); margin-top: 10px; line-height: 1.45; }
