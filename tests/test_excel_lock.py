@@ -24,6 +24,7 @@ from pathlib import Path
 
 import openpyxl
 from openpyxl.xml.functions import tostring
+from xml.etree.ElementTree import canonicalize
 
 APP = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(APP))
@@ -44,8 +45,14 @@ def _value(v):
     return v
 
 
+def _xml(obj) -> str:
+    """Canonical XML (C14N), so the result is the same whichever XML library
+    openpyxl uses (lxml writes <a/>, the built-in one writes <a />)."""
+    return canonicalize(tostring(obj.to_tree()))
+
+
 def _style(cell) -> str:
-    parts = [tostring(x.to_tree()) for x in (cell.font, cell.border, cell.fill, cell.alignment, cell.protection)]
+    parts = [_xml(x).encode() for x in (cell.font, cell.border, cell.fill, cell.alignment, cell.protection)]
     parts.append(cell.number_format.encode())
     return hashlib.sha256(b"|".join(parts)).hexdigest()[:16]
 
@@ -76,7 +83,7 @@ def dump_sheet(ws) -> dict:
         "fit_to_page": ws.sheet_properties.pageSetUpPr.fitToPage if ws.sheet_properties.pageSetUpPr else None,
         "fit_to_width": ws.page_setup.fitToWidth,
         "fit_to_height": ws.page_setup.fitToHeight,
-        "margins": tostring(ws.page_margins.to_tree()).decode(),
+        "margins": _xml(ws.page_margins),
     }
 
 
