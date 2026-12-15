@@ -69,7 +69,15 @@ this repository, and rebuilding or updating the app doesn't touch them.
 
 - **Daily Entry:** pick the school, click each time, pick your next stop (Home or another school),
   type your activities and save. On a multi-school day, **Save & start … row** fills in the shared leg.
-- **Month Log:** edit or delete any row. Rows with problems (for example a date outside the month) are flagged.
+  - **Start from a recent day:** the buttons at the top copy the school, times and miles of a recent
+    trip. Only the activities are left to type.
+  - **Typing times:** in the time picker, type `830`, `8:30` or `4:30p` and press Enter. You can also
+    focus a time button and just start typing.
+- **Month Log:** a calendar strip shows which weekdays are done, need a look, or are still empty. Click a
+  day to open it, or to start a new entry on that date. Edit or delete any row below it. Rows with
+  problems (for example a date outside the month) are flagged.
+- If you switch away from an entry you haven't saved, the app asks before throwing it away.
+- The app follows your computer's light or dark setting. The Sheet Preview always stays light, like Excel.
 - **Sheet Preview:** shows exactly what the exported sheet will look like.
 - **Export .xlsx** saves the file (default folder: `Documents\Worklogs`).
 

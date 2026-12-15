@@ -122,22 +122,35 @@ against the template. Findings, most important first:
 | 5 | Process | Tests only ran inside the Mac/Linux release builds; Windows releases ran none; nothing ran on a plain push. | `tests.yml` on Windows, Mac and Ubuntu for every push/PR; `release.ps1` runs the tests first. |
 | 6 | Mac UI | Native Mac drop-downs ignore the app's styling; hint said "Ctrl+S" on Mac; blur needed the `-webkit-` prefix on older Safari. | Custom `select` style, ⌘S hint on Mac, prefix added. |
 | 7 | Docs | README said "Mac (2020 or newer)", but the build only runs on Apple-chip Macs (some 2020 Macs are Intel). | README corrected. |
+| 8 | Data safety | Switching months, rows or days threw away a half-typed entry without asking. | "Discard this entry?" prompt (`okToDiscardForm` in `app.js`). |
+| 9 | Upkeep | `error.log` grew forever; settings imports could push the "before-import" entry backups out of the shared 20-file limit. | Log rotates at 1 MB (`error.log.1`); backups are pruned per kind. |
+| 10 | Mac | No Intel build; the Documents prompt showed generic text. | `mac.yml` builds on `macos-latest` and `macos-15-intel` (`Emerge-Worklog-Mac-Intel.zip`); `build_mac.sh` adds usage text to Info.plist with `plutil` and re-signs. |
+| 11 | Builds | Slow CI Macs failed the self-test because the window took over 20 s to appear. | Self-test waits up to 180 s per window event; build scripts wait 360 s. |
+
+### Added in the second pass (UX)
+
+- **Start from a recent day**: chips at the top of a new entry copy a recent trip's school, times and miles
+  (`core.recent_patterns`, sent in `month_view["recent"]`). Only activities are left to type.
+- **Typed times**: the picker has a text box (`830`, `4:30p`, Enter moves to the next time); typing a digit
+  on a focused time button opens it prefilled. Parsing uses `core.parse_time`, same as import.
+- **Month calendar** on the Month Log: done / needs a look / empty weekdays; clicking a day opens or starts it.
+- **Dark mode** following the OS (`prefers-color-scheme`). All colours are CSS variables at the top of
+  `styles.css`; the Sheet Preview deliberately stays light so it looks like Excel.
+
+### Lessons
+
+- openpyxl writes slightly different XML with and without `lxml` (`/>` vs ` />`). The lock test compares
+  canonical (C14N) XML so it passes on every OS; `OPENPYXL_LXML=False` reproduces the no-lxml case.
+- UI changes can be checked headless on Linux: serve `ui/` and fake `window.pywebview.api` with a small HTTP
+  bridge to a real `Api`, then drive it with the pre-installed Playwright.
 
 `export.py` and `template.xlsx` were **not touched**. The lock test was recorded before any other change
 and still passes.
 
 ### Found, not changed (need a decision or a real Mac)
 
-- **Intel Macs**: no build. Possible fix: a second Mac job on GitHub's Intel runner (`macos-15-intel`), or a
-  universal2 build. See question 2.
 - **Gatekeeper / repeated permission prompts on Mac**: the real fix is signing with an Apple Developer ID and
   notarizing in `mac.yml`. Needs an Apple Developer account ($99/yr). See question 3.
-- **Mac Info.plist** has no `NSDocumentsFolderUsageDescription`, so the Documents prompt shows generic text.
-  Adding one means switching the Mac build to a `.spec` file. Worth doing together with signing.
-- **Unsaved entry form is thrown away** without asking when you switch months.
-- **`error.log` grows forever**. Should be trimmed or rotated.
-- **Backups share one 20-file limit**, so a run of settings imports can push out the "before-import" entry
-  backups.
 - **Import duplicate check** (`importer.entry_key`) ignores activities and miles, so two different rows with
   the same date, school and times count as duplicates.
 - **`ui/app.js` is one 1,270-line file**, with HTML in template strings. It works and is consistent, but
@@ -167,11 +180,13 @@ which version she tested. If it still happens, send the exported file.
 1. **What exactly goes wrong on Mac?** Does it refuse to open ("damaged", "can't be opened", "not supported on
    this type of Mac"), show a blank window, or fail when exporting? Which Mac is it (Apple chip or Intel,
    macOS version)? "Not supported on this type of Mac" means Intel, which this build can't run.
-2. **Do any coworkers have Intel Macs?** If yes, I'll add an Intel build to the release.
+2. **Do any coworkers have Intel Macs?** An Intel build now exists (`Emerge-Worklog-Mac-Intel.zip`), but
+   it has only been tested on GitHub's Intel runner, not a real Intel Mac.
 3. **Is there an Apple Developer account** (or would the company get one) for signing and notarizing? That
    ends the "Open Anyway" step and the repeated Documents prompt.
-4. **Access for Claude:** add your Claude-linked GitHub account as a collaborator on this repo so changes can
-   be pushed as a branch or pull request. Or keep applying patches yourself.
+4. ~~Access for Claude~~ **Resolved:** work happens in `Suteac-Git/Emerge-Worklog` for now and will be
+   transferred to `Chris-Emerge` later. Release links in the README still point at `Chris-Emerge`. Don't
+   publish releases from the Suteac copy.
 5. **"Hero"**: what is the tool you developed this in before? Are there settings, prompts or notes from it
    that should be carried over here? None are in the repo.
 6. **The CEO-approved reference workbook**: the `Reference` tests skip without it. Keep it outside the repo
