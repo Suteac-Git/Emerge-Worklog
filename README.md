@@ -16,7 +16,8 @@ A desktop app (Windows, Mac and Ubuntu Linux) for the monthly payroll worklog. Y
 **Updating:** download the newest `Emerge-Worklog-Windows.exe` and replace the old one. Your entries and
 settings are stored in `%APPDATA%\Emerge Worklog`, so they're kept.
 
-**Mac** with an Apple chip (M1 or newer; Intel Macs aren't supported yet): download `Emerge-Worklog-Mac.zip`, unzip it, drag **Emerge Worklog** into
+**Mac:** on an Apple-chip Mac (M1 or newer) download `Emerge-Worklog-Mac.zip`; on an older Intel Mac download
+`Emerge-Worklog-Mac-Intel.zip` (Apple menu > About This Mac shows which: "Chip: Apple M…" or "Processor: Intel"). Unzip it, drag **Emerge Worklog** into
 Applications. The first time, open **System Settings > Privacy & Security** and click **Open Anyway**.
 The first export asks to access your **Documents** folder; click **Allow**.
 

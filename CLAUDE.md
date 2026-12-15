@@ -93,7 +93,9 @@ Linux versions.
 
 ## Mac notes
 
-- The Mac build is for **Apple-chip Macs only** (built on `macos-latest`, arm64). Intel Macs can't open it.
+- Two Mac builds: `Emerge-Worklog-Mac.zip` for Apple chips (`macos-latest`, arm64) and
+  `Emerge-Worklog-Mac-Intel.zip` (`macos-15-intel`). The Intel runner is slow: the window took ~38 s to appear
+  in the self-test (Apple chip: ~5 s), which is why the self-test waits so long.
 - It's ad-hoc signed, not notarized, so the first launch needs System Settings > Privacy & Security >
   **Open Anyway**. The same is needed after each update, and macOS asks for Documents access again
   because the signature changes with every build.
@@ -179,9 +181,9 @@ which version she tested. If it still happens, send the exported file.
 
 1. **What exactly goes wrong on Mac?** Does it refuse to open ("damaged", "can't be opened", "not supported on
    this type of Mac"), show a blank window, or fail when exporting? Which Mac is it (Apple chip or Intel,
-   macOS version)? "Not supported on this type of Mac" means Intel, which this build can't run.
-2. **Do any coworkers have Intel Macs?** An Intel build now exists (`Emerge-Worklog-Mac-Intel.zip`), but
-   it has only been tested on GitHub's Intel runner, not a real Intel Mac.
+   macOS version)? "Not supported on this type of Mac" means an Intel Mac ran the Apple-chip zip.
+2. **Do any coworkers have Intel Macs?** An Intel build now exists (`Emerge-Worklog-Mac-Intel.zip`), and its
+   self-test passes on GitHub's Intel runner, but it hasn't been tried on a real Intel Mac.
 3. **Is there an Apple Developer account** (or would the company get one) for signing and notarizing? That
    ends the "Open Anyway" step and the repeated Documents prompt.
 4. ~~Access for Claude~~ **Resolved:** work happens in `Suteac-Git/Emerge-Worklog` for now and will be

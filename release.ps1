@@ -35,8 +35,8 @@ $notes = @'
 - The first time, Windows may say "Windows protected your PC". Click **More info**, then **Run anyway**.
 - Keep the file somewhere permanent (like Documents) and make a shortcut: right-click it, choose **Send to, Desktop (create shortcut)**.
 
-### Mac (2020 or newer, Apple chip)
-**Download `Emerge-Worklog-Mac.zip` below.** It appears here about 10 minutes after the release is published.
+### Mac
+**Apple-chip Macs (M1 or newer): download `Emerge-Worklog-Mac.zip` below. Older Intel Macs: download `Emerge-Worklog-Mac-Intel.zip`.** Apple menu > **About This Mac** shows which you have ("Chip: Apple M…" or "Processor: Intel"). Both appear here about 10 minutes after the release is published.
 
 1. Double-click the ZIP to unzip it, then drag **Emerge Worklog** into your **Applications** folder.
 2. Open it. The first time, macOS says it can't check the app. Click **Done** (or **OK**), open **System Settings > Privacy & Security**, scroll down and click **Open Anyway** next to Emerge Worklog, then confirm.
