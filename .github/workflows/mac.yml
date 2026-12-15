@@ -21,7 +21,12 @@ permissions:
 
 jobs:
   mac:
-    runs-on: macos-latest   # GitHub's current Mac with an Apple chip (M1 and later)
+    strategy:
+      fail-fast: false
+      matrix:
+        # Apple chip (M1 and later) and Intel Macs each get their own download.
+        runner: [macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     env:
       TAG: ${{ github.event.release.tag_name || inputs.tag }}
@@ -53,11 +58,11 @@ jobs:
         if: ${{ github.event_name == 'workflow_dispatch' && !inputs.upload }}
         uses: actions/upload-artifact@v4
         with:
-          name: Emerge-Worklog-Mac
-          path: release-mac/Emerge-Worklog-Mac.zip
+          name: Emerge-Worklog-${{ matrix.runner }}
+          path: release-mac/*.zip
 
       - name: Attach to the release
         if: ${{ github.event_name == 'release' || inputs.upload }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "$TAG" "release-mac/Emerge-Worklog-Mac.zip" --clobber
+        run: gh release upload "$TAG" release-mac/*.zip --clobber

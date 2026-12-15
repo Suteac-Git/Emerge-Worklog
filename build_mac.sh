@@ -1,6 +1,6 @@
 #!/bin/bash
-# Build "Emerge Worklog.app" for Macs with Apple chips (2020 and later), test
-# it, and zip it. Runs on a Mac: GitHub's Mac machines run it for every release
+# Build "Emerge Worklog.app" for the kind of Mac it runs on (Apple chip, or
+# Intel), test it, and zip it. Runs on a Mac: GitHub's Mac machines run it for every release
 # (.github/workflows/mac.yml), or run it yourself:  bash build_mac.sh
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -19,6 +19,19 @@ rm -rf build-mac release-mac "Emerge Worklog.spec"
 rm -rf build-mac "Emerge Worklog.spec"
 
 APP="release-mac/Emerge Worklog.app"
+# Apple chip and Intel Macs each need their own build (built on that kind of Mac).
+if [ "$(uname -m)" = "arm64" ]; then ZIP="Emerge-Worklog-Mac.zip"; else ZIP="Emerge-Worklog-Mac-Intel.zip"; fi
+
+# The text macOS shows when it asks to let the app use a folder. Editing
+# Info.plist breaks the signature PyInstaller made, so sign again (ad hoc).
+PLIST="$APP/Contents/Info.plist"
+plutil -replace NSDocumentsFolderUsageDescription -string \
+    "Emerge Worklog saves your exported worklogs in your Documents folder (Documents/Worklogs)." "$PLIST"
+plutil -replace NSDesktopFolderUsageDescription -string \
+    "Emerge Worklog saves or opens worklogs on your Desktop when you choose a folder there." "$PLIST"
+plutil -replace NSDownloadsFolderUsageDescription -string \
+    "Emerge Worklog opens worklogs and settings files you import from Downloads." "$PLIST"
+codesign --force --deep --sign - "$APP"
 if find "$APP" -name "defaults.local.json" | grep -q .; then
     echo "Build contains personal defaults. Not safe to share." >&2; exit 1
 fi
@@ -53,5 +66,5 @@ rm -rf "$TMP"
 codesign --verify --deep --strict --verbose=2 "$APP"
 
 # ditto keeps the app's signature intact (plain zip can break it).
-ditto -c -k --keepParent "$APP" "release-mac/Emerge-Worklog-Mac.zip"
-echo "Built: release-mac/Emerge-Worklog-Mac.zip"
+ditto -c -k --keepParent "$APP" "release-mac/$ZIP"
+echo "Built: release-mac/$ZIP"
