@@ -427,7 +427,7 @@ function needsSetup() {
 function setupCard() {
   return `<div class="card card-pad" style="margin-bottom:20px;border-color:var(--accent-line);background:var(--accent-soft)">
     <h2>Welcome. Set up the app first.</h2>
-    <p class="sub" style="margin:4px 0 0;color:var(--ink-2)">Enter your <b>name</b> under People and your <b>schools</b> exactly as they're coded for payroll.
+    <p class="sub" style="margin:4px 0 0;color:var(--ink-2)">Enter <b>your name</b> and your <b>schools</b> exactly as they're coded for payroll.
     Add the one-way miles you know to the mileage table. Unknown legs can be saved to the table later, while you enter a day. Then click <b>Save settings</b>.</p>
     <p class="sub" style="margin:10px 0 0;color:var(--ink-2)"><b>Have a past worklog?</b> Import it and the app offers to fill in your name, schools and mileage from it.</p>
     <div style="margin-top:12px"><button class="btn primary" data-setup-import>${ICON.upload} Import a worklog (.xlsx)</button></div></div>`;
@@ -1161,6 +1161,14 @@ function renderSettings() {
     </div>
 
     <div class="card card-pad span2">
+      ${d.employees.length === 1 ? `
+      <h2>Your name</h2><p class="sub">Goes in the sheet's title, the file name and the Personel column.</p>
+      <div class="grid" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+        <div class="field"><label>First name</label><input class="input" data-emp="0" data-f="first" value="${esc(d.employees[0].first)}"></div>
+        <div class="field"><label>Last name</label><input class="input" data-emp="0" data-f="last" value="${esc(d.employees[0].last)}"></div>
+        <div class="field"><label>Personel column</label><input class="input" data-emp="0" data-f="short" value="${esc(d.employees[0].short)}"></div>
+      </div>
+      <button class="btn sm ghost" id="s-add-emp" style="margin-top:8px">${ICON.plus} Add another person (sharing this computer)</button>` : `
       <h2>People</h2><p class="sub">The active person's name goes in the title, file name and the Personel column.</p>
       <table class="edit-table"><thead><tr><th style="width:60px">Active</th><th>First name</th><th>Last name</th><th>Personel column</th><th></th></tr></thead><tbody>
       ${d.employees.map((e, i) => `<tr><td><input type="radio" name="active-emp" data-emp-active="${i}" ${e.id === d.active_employee ? "checked" : ""} style="accent-color:var(--accent);width:16px;height:16px"></td>
@@ -1169,7 +1177,7 @@ function renderSettings() {
         <td><input class="input" data-emp="${i}" data-f="short" value="${esc(e.short)}"></td>
         <td><button class="btn sm ghost icon danger" data-emp-del="${i}" ${d.employees.length < 2 ? "disabled" : ""}>${ICON.trash}</button></td></tr>`).join("")}
       </tbody></table>
-      <button class="btn sm" id="s-add-emp" style="margin-top:8px">${ICON.plus} Add person</button>
+      <button class="btn sm" id="s-add-emp" style="margin-top:8px">${ICON.plus} Add person</button>`}
       <div class="note">File name: <b>Work Log ${esc((d.employees.find((e) => e.id === d.active_employee) || d.employees[0]).first)} ${esc((d.employees.find((e) => e.id === d.active_employee) || d.employees[0]).last)} ${esc(monthTitle(S.month))}.xlsx</b></div>
     </div>
 

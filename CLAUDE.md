@@ -151,8 +151,12 @@ and still passes.
 
 ### Found, not changed (need a decision or a real Mac)
 
-- **Gatekeeper / repeated permission prompts on Mac**: the real fix is signing with an Apple Developer ID and
-  notarizing in `mac.yml`. Needs an Apple Developer account ($99/yr). See question 3.
+- **Gatekeeper / repeated permission prompts on Mac**: the real fix is an Apple Developer ID + notarization,
+  but **there is no Apple Developer account and there won't be one** (Dec 15). So "Open Anyway" stays, and
+  the instructions must keep it clear. A self-signed certificate kept as a GitHub secret would at least
+  keep the same signature across builds, so macOS might remember the Documents permission after updates.
+  Not done: it needs the maintainer's OK to store a signing key in the repo's secrets, and secrets don't
+  move with a repo transfer.
 - **Import duplicate check** (`importer.entry_key`) ignores activities and miles, so two different rows with
   the same date, school and times count as duplicates.
 - **`ui/app.js` is one 1,270-line file**, with HTML in template strings. It works and is consistent, but
@@ -174,8 +178,9 @@ on Linux:
 - **Current version:** every place column is filled (E/O Home-Wilmington, G/M Arapahoe-Arapahoe, 122 miles
   each way), for a school day and for a work-from-home day.
 
-Not reproduced on the current version. To close it, I need to know which column she meant (G or O) and
-which version she tested. If it still happens, send the exported file.
+Not reproduced on the current version. She probably can't send the export, so the plan (Dec 15) is for her
+to retry on a build of the current code. If it happens again, note which column is blank, then
+look at Sheet Preview before exporting: any blank place column there is flagged in yellow.
 
 ## Open questions for the maintainer
 
@@ -184,14 +189,14 @@ which version she tested. If it still happens, send the exported file.
    macOS version)? "Not supported on this type of Mac" means an Intel Mac ran the Apple-chip zip.
 2. **Do any coworkers have Intel Macs?** An Intel build now exists (`Emerge-Worklog-Mac-Intel.zip`), and its
    self-test passes on GitHub's Intel runner, but it hasn't been tried on a real Intel Mac.
-3. **Is there an Apple Developer account** (or would the company get one) for signing and notarizing? That
-   ends the "Open Anyway" step and the repeated Documents prompt.
+3. ~~Apple Developer account~~ **Answered:** none, and the company won't get one. Builds stay ad-hoc signed.
 4. ~~Access for Claude~~ **Resolved:** work happens in `Suteac-Git/Emerge-Worklog` for now and will be
    transferred to `Chris-Emerge` later. Release links in the README still point at `Chris-Emerge`. Don't
    publish releases from the Suteac copy.
-5. **"Hero"**: what is the tool you developed this in before? Are there settings, prompts or notes from it
-   that should be carried over here? None are in the repo.
+5. ~~"Hero"~~ **Answered:** it was **Kiro** (Amazon's AI coding tool). No `.kiro/` folder or steering files
+   were ever committed, so there is nothing to carry over; this file replaces them.
 6. **The CEO-approved reference workbook**: the `Reference` tests skip without it. Keep it outside the repo
    (e.g. one folder up, named `Work Log *.xlsx`) on any machine that runs the full tests.
-7. **People table**: Settings supports several people on one computer. Does anyone use that, or is it one
-   person per install? (If not, the UI could be simplified.)
+7. ~~People table~~ **Answered:** in practice one person per install. Settings now shows a simple "Your
+   name" card when there's one person; "Add another person" brings back the full table. The data format
+   (`employees`, `active_employee`) is unchanged.
