@@ -337,6 +337,29 @@ def draft_next(entry: dict, settings: dict, wfh: bool = False) -> dict:
     return nxt
 
 
+PATTERN_FIELDS = ("school", "dep_time", "dep_from", "arr_time", "arr_where", "miles_out", "begin", "end",
+                  "ret_dep", "ret_from", "ret_arr", "ret_where", "miles_ret", "wfh", "no_travel")
+
+
+def recent_patterns(entries: list[dict], home: str, limit: int = 6) -> list[dict]:
+    """The most recent distinct days to start a new entry from: rows that
+    start at home (a day's first row), newest first, without date or
+    activities. Same school, places and times count as the same pattern."""
+    seen, out = set(), []
+    rows = sorted(entries, key=lambda e: (e.get("date") or "", e.get("created") or ""), reverse=True)
+    for e in rows:
+        if not e.get("school") or e.get("dep_from") != home:
+            continue
+        key = tuple(e.get(f) for f in PATTERN_FIELDS)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({f: e.get(f) for f in PATTERN_FIELDS} | {"last_date": e.get("date", "")})
+        if len(out) >= limit:
+            break
+    return out
+
+
 # ------------------------------------------------------------ calculation --
 
 def _t(v):

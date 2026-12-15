@@ -119,6 +119,9 @@ class Api:
             "preview": self._preview(entries, month, calc),
             "layout": core.layout(calc["row_count"]),
             "filename": core.export_filename(self._s, month),
+            "recent": core.recent_patterns(
+                [x for x in self._store.entries if x.get("employee_id") == self._s["active_employee"]],
+                self._s["home_location"]),
             "export_dir": self._s["export_dir"],
         }
 

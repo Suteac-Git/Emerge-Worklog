@@ -226,6 +226,38 @@ function loadEntry(e) {
   S.remember = { out: false, ret: false };
 }
 
+// Start a new entry from a recent day: same school, places, times and miles;
+// keeps the form's date, leaves activities for today.
+function loadTemplate(t) {
+  const date = S.form ? S.form.date : defaultDate();
+  badTimes.clear();
+  const { last_date: _unused, ...fields } = clone(t);
+  S.form = Object.assign(blankForm(date), fields, { activities: "", next_wfh: false });
+  S.formHome = home();
+  S.editingId = null; S.chained = false;
+  // Times that matched their partner (began = arrived, left = ended) keep
+  // following it when you change it, like on a blank form.
+  S.touched = Object.fromEntries(TIME_FIELDS.map((f) => [f, true]));
+  if (t.begin === t.arr_time) S.touched.begin = false;
+  if (t.ret_dep === t.end) S.touched.ret_dep = false;
+  const autoOut = samePlace(t.dep_from, t.arr_where) ? null : lookupMiles(t.dep_from, t.arr_where);
+  const autoRet = samePlace(t.ret_from || t.arr_where, t.ret_where) ? null : lookupMiles(t.ret_from || t.arr_where, t.ret_where);
+  S.overridden = { out: t.miles_out !== autoOut, ret: t.miles_ret !== "N/A" && t.miles_ret !== autoRet };
+  S.remember = { out: false, ret: false };
+}
+
+function recentList() {
+  return (S.mv.recent || []).filter((t) => S.settings.schools.some((s) => s.name === t.school));
+}
+
+function recentHtml() {
+  const list = recentList();
+  if (!list.length) return "";
+  return `<div class="recent"><span class="recent-label">Start from a recent day</span>
+    ${list.map((t, i) => `<button type="button" class="recent-chip" data-recent="${i}" title="Last used ${esc(fmtDay(t.last_date))}. Fills in the school, places, times and miles; you add today's activities.">
+      <b>${esc(t.school)}</b><span>${t.wfh ? "from home · " : ""}${fmtShort(t.begin)}–${fmtShort(t.end)}${t.ret_where && t.ret_where !== home() ? ` → ${esc(schoolAt(t.ret_where) || t.ret_where)}` : ""}</span></button>`).join("")}</div>`;
+}
+
 function recalcMiles() {
   const f = S.form;
   f.arr_where = f.wfh ? home() : (schoolLoc(f.school) || f.arr_where);
@@ -266,7 +298,7 @@ function guessMinutes(field, hour12, minute) {
   return hour12 >= 6 && hour12 <= 11 ? am : pm;
 }
 
-function openPicker(field, anchor) {
+function openPicker(field, anchor, typed = "") {
   closePicker();
   const el = document.createElement("div");
   el.className = "tp-pop";
@@ -274,6 +306,8 @@ function openPicker(field, anchor) {
   document.body.appendChild(el);
   tp = { field, el, anchor };
   drawPicker();
+  const box = el.querySelector(".tp-type");
+  if (box) { box.value = typed; box.focus(); box.setSelectionRange(typed.length, typed.length); }
   const r = anchor.getBoundingClientRect();
   const w = el.offsetWidth, h = el.offsetHeight;
   let left = Math.min(r.left, window.innerWidth - w - 12);
@@ -293,6 +327,7 @@ function drawPicker() {
   const label = ({ dep_time: "Time departed", arr_time: "Time arrived", begin: "Began work", end: "Ended work", ret_dep: "Departed (return)", ret_arr: "Arrived (return)" })[field];
   el.innerHTML = `
     <div class="tp-head"><span>${esc(label)}</span><b>${v == null ? "—" : esc(fmtTime(v))}</b></div>
+    <input class="input tp-type" placeholder="Type it: 8:15a, 815, 3p" aria-label="Type a time" autocomplete="off" spellcheck="false">
     <div class="tp-label">Hour</div>
     <div class="tp-hours">${TP_HOURS.map((h) => `<button type="button" class="${h === h12 ? "on" : ""}" data-h="${h}">${h}</button>`).join("")}</div>
     <div class="tp-label">Minutes</div>
@@ -307,6 +342,26 @@ function drawPicker() {
       <div style="flex:1"></div>
       <button type="button" class="btn sm primary" data-act="done">Done</button>
     </div>`;
+  const box = el.querySelector(".tp-type");
+  box.addEventListener("keydown", async (ev) => {
+    if (ev.key !== "Enter" && ev.key !== "Tab") return;
+    const text = box.value.trim();
+    if (!text) { if (ev.key === "Enter") { ev.preventDefault(); ev.stopPropagation(); closePicker(); } return; }
+    ev.preventDefault(); ev.stopPropagation();
+    try {
+      const r = await call("parse_time", text, prevMinutes(field));
+      setTime(field, r.minutes, true);
+      closePicker();
+      // Straight on to the next time on the form, ready to type.
+      const next = TIME_FIELDS.slice(TIME_FIELDS.indexOf(field) + 1).map((f) => $(`#f-${f}`)).find((b) => b && b.offsetParent);
+      if (next && !ev.shiftKey) next.focus();
+    } catch (e) {
+      box.classList.add("invalid");
+      let err = el.querySelector(".tp-err");
+      if (!err) { err = document.createElement("div"); err.className = "tp-err"; box.after(err); }
+      err.textContent = e.message;
+    }
+  });
   el.onclick = (ev) => {
     ev.stopPropagation();
     const b = ev.target.closest("button");
@@ -418,7 +473,7 @@ function renderEntry() {
   <div class="entry-layout">
     <div class="card" id="entry-card">
       ${editing ? `<div class="edit-banner">${ICON.edit}<span>Editing ${esc(fmtDay(f.date))} · ${esc(f.school || "row")}</span><div class="spacer"></div>
-        <button class="btn sm" id="cancel-edit">Cancel edit</button></div>` : ""}
+        <button class="btn sm" id="cancel-edit">Cancel edit</button></div>` : recentHtml()}
 
       <div class="step">
         <div class="step-dot">1</div>
@@ -532,6 +587,7 @@ function bindEntry() {
     });
     btn.addEventListener("keydown", (ev) => {
       if (ev.key === "ArrowUp" || ev.key === "ArrowDown") { ev.preventDefault(); nudge(field, ev.key === "ArrowUp" ? 15 : -15); }
+      else if (/^[0-9]$/.test(ev.key) && !ev.ctrlKey && !ev.metaKey && !ev.altKey) { ev.preventDefault(); openPicker(field, btn, ev.key); }
     });
   });
   $$("[data-step]").forEach((b) => b.addEventListener("click", () => nudge(b.dataset.step, +b.dataset.by)));
@@ -612,6 +668,13 @@ function bindEntry() {
   const lines = () => { const n = wrapLines(act.value); $("#h-activities").textContent = act.value ? `${n} line${n > 1 ? "s" : ""} in the sheet` : ""; };
   act.addEventListener("input", () => { f.activities = act.value; lines(); schedulePreview(); });
   lines();
+
+  $$("[data-recent]").forEach((b) => b.addEventListener("click", async () => {
+    const t = recentList()[+b.dataset.recent];
+    if (!t || !(await okToDiscardForm())) return;
+    loadTemplate(t); renderEntryKeepScroll();
+    const act = $("#f-activities"); if (act) act.focus();
+  }));
 
   const on = (id, fn) => { const el = $(id); if (el) el.addEventListener("click", fn); };
   on("#save-entry", () => save(false));
@@ -788,6 +851,7 @@ function renderLog() {
     <button class="btn" id="import-btn">${ICON.upload} Import .xlsx</button>
     <button class="btn primary" id="new-entry">${ICON.plus} New entry</button></div>
   ${S.mv.sheet_warnings.length ? `<div class="card" style="margin-bottom:16px">${warnList(S.mv.sheet_warnings)}</div>` : ""}
+  ${calendarHtml()}
   <div class="card">
   ${rows.length ? `<table class="table"><thead><tr>
       <th style="width:44px">Row</th><th>Date</th><th>School</th><th>Route</th><th>Times</th><th>Activities</th>
@@ -821,10 +885,48 @@ function renderLog() {
     if (e.id === S.editingId) { setView("entry"); return; }
     okToDiscardForm().then((ok) => { if (ok) { loadEntry(e); setView("entry"); } });
   }));
+  $$("[data-day]").forEach((b) => b.addEventListener("click", async () => {
+    const iso = b.dataset.day;
+    const first = S.mv.rows.find((r) => r.entry.date === iso);
+    if (first && first.entry.id === S.editingId) { setView("entry"); return; }
+    if (!(await okToDiscardForm())) return;
+    if (first) loadEntry(first.entry); else newForm(iso);
+    setView("entry");
+  }));
   const onNew = async () => { if (await okToDiscardForm()) { newForm(); setView("entry"); } };
   ["#new-entry", "#new-entry2"].forEach((id) => { const b = $(id); if (b) b.onclick = onNew; });
   ["#import-btn", "#import-btn2"].forEach((id) => { const b = $(id); if (b) b.onclick = importFlow; });
 }
+// One button per day of the month: which days have rows, which need a look,
+// and which weekdays have nothing yet. Click a day to open or start it.
+function calendarHtml() {
+  const [y, m] = S.month.split("-").map(Number);
+  const days = new Date(y, m, 0).getDate();
+  let logged = 0, empty = 0;
+  const cells = [];
+  for (let d = 1; d <= days; d++) {
+    const iso = `${S.month}-${String(d).padStart(2, "0")}`;
+    const dow = new Date(y, m - 1, d).getDay();
+    const rows = S.mv.rows.filter((r) => r.entry.date === iso);
+    let cls, tip;
+    if (rows.length) {
+      logged++;
+      const warn = rows.some((r) => r.warnings.length);
+      cls = warn ? "warn" : "done";
+      tip = `${rows.map((r) => r.entry.school).join(", ")}${warn ? " (needs a look)" : ""}`;
+    } else if (dow === 0 || dow === 6) { cls = "weekend"; tip = "Weekend"; }
+    else if (S.today && iso <= S.today) { cls = "empty"; tip = "No entry. Click to add one"; empty++; }
+    else { cls = "future"; tip = "Click to add an entry"; }
+    if (iso === S.today) cls += " today";
+    cells.push(`<button type="button" class="cal-day ${cls}" data-day="${iso}" title="${esc(fmtDay(iso))}: ${esc(tip)}">
+      <span class="dow">${"SMTWTFS"[dow]}</span><span class="num">${d}</span></button>`);
+  }
+  return `<div class="card cal"><div class="cal-days">${cells.join("")}</div>
+    <div class="cal-legend"><span><i class="done"></i>${plural(logged, "day")} logged</span>
+      <span><i class="warn"></i>needs a look</span>
+      ${empty ? `<span><i class="empty"></i>${plural(empty, "weekday")} so far with no entry</span>` : ""}</div></div>`;
+}
+
 function shortLoc(loc) { return loc === home() ? "Home" : (schoolAt(loc) || loc || "—"); }
 
 const plural = (n, one, many) => `${n} ${n === 1 ? one : (many || one + "s")}`;
