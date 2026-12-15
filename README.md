@@ -1,6 +1,6 @@
 # Emerge Worklog
 
-A Windows desktop app for the monthly payroll worklog. You enter each day by clicking
+A desktop app (Windows, Mac and Ubuntu Linux) for the monthly payroll worklog. You enter each day by clicking
 (school, times, next stop, activities), and it exports the month as
 `Work Log <First> <Last> <Month> <Year>.xlsx` in the exact company format, with live Excel formulas.
 
@@ -16,7 +16,7 @@ A Windows desktop app for the monthly payroll worklog. You enter each day by cli
 **Updating:** download the newest `Emerge-Worklog-Windows.exe` and replace the old one. Your entries and
 settings are stored in `%APPDATA%\Emerge Worklog`, so they're kept.
 
-**Mac** (2020 or newer): download `Emerge-Worklog-Mac.zip`, unzip it, drag **Emerge Worklog** into
+**Mac** with an Apple chip (M1 or newer; Intel Macs aren't supported yet): download `Emerge-Worklog-Mac.zip`, unzip it, drag **Emerge Worklog** into
 Applications. The first time, open **System Settings > Privacy & Security** and click **Open Anyway**.
 The first export asks to access your **Documents** folder; click **Allow**.
 
@@ -95,6 +95,11 @@ blank and asks for setup.
 
 - Tests: `python -m unittest discover -s tests -t . -v` (some tests drive real Excel and are skipped
   without it; the reference-workbook tests only run if the approved workbook is present locally).
+  They run on Windows, Mac and Ubuntu for every push (`.github/workflows/tests.yml`).
+- The exported spreadsheet is frozen: `tests/test_excel_lock.py` fails if any cell, style, formula,
+  row height or print setting of an export changes. See `CLAUDE.md` before changing it.
+- Only one copy of the app can be open at a time (a second one says it's already open), so two
+  windows can't save over each other's entries.
 - `tools\make_template.py` rebuilds `worklog\assets\template.xlsx` from an approved workbook and
   strips personal data.
 - `set_icon.ps1` changes the app icon.
