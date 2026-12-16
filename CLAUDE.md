@@ -59,7 +59,8 @@ ui/                   index.html, app.js (all screens), styles.css
 tests/                unittest; tests/fixture.py is anonymized data, never real names
 build.ps1 / release.ps1     Windows build / publish (run on Windows)
 build_mac.sh, build_linux.sh, linux/   Mac and Ubuntu builds (run by GitHub Actions on release)
-.github/workflows/    tests.yml (every push, 3 OSes), mac.yml + linux.yml (on release)
+.github/workflows/    tests.yml (every push, 3 OSes), mac.yml + linux.yml (on release),
+                      windows.yml (trial .exe + self-test, run by hand; releases still use release.ps1)
 tools/make_template.py  Rebuilds template.xlsx from the approved workbook. FROZEN output; don't run casually
 ```
 

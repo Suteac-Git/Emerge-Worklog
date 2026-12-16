@@ -1,0 +1,83 @@
+# Trial build of the Windows .exe on GitHub, the same way build.ps1 -Clean makes it,
+# then the built app's self-test (save an entry, export, load the screens).
+# Releases are still built and published from a Windows PC with release.ps1;
+# this is for trying a version out without one.
+# Actions tab > "Windows build" > Run workflow, and enter a tag or branch (e.g. main).
+name: Windows build
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag or branch to build, e.g. v1.5.1 or main"
+        required: true
+      upload:
+        description: "Also attach the .exe to that release (only if it's a release tag)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.tag }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -r requirements.txt
+
+      - name: Tests
+        env:
+          PYTHONUTF8: "1"
+        run: python -m unittest discover -s tests -t .
+
+      - name: Build
+        shell: pwsh
+        run: |
+          ./build.ps1 -Clean
+          Copy-Item "release\Emerge Worklog.exe" "release\Emerge-Worklog-Windows.exe"
+
+      - name: Self-test the built app
+        shell: pwsh
+        run: |
+          $tmp = Join-Path $env:RUNNER_TEMP "selftest"
+          New-Item -ItemType Directory -Force $tmp | Out-Null
+          $result = Join-Path $tmp "result.json"
+          $env:EMERGE_WORKLOG_DATA = Join-Path $tmp "data"
+          $env:WORKLOG_SELFTEST = $result
+          $p = Start-Process -FilePath "release\Emerge-Worklog-Windows.exe" -PassThru
+          # Up to 6 minutes: a one-file .exe unpacks itself first, and CI machines are slow.
+          if (-not $p.WaitForExit(360000)) { Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue }
+          if (-not (Test-Path $result)) {
+            Write-Output "self-test: no result"
+            $log = Join-Path $env:EMERGE_WORKLOG_DATA "error.log"
+            if (Test-Path $log) { Get-Content $log -Tail 20 }
+            exit 1
+          }
+          Get-Content $result
+          $r = Get-Content $result -Raw | ConvertFrom-Json
+          if ($r.saved -and $r.export_ok -and $r.ui_loaded -and -not $r.error) {
+            Write-Output "self-test: PASS"
+          } else {
+            Write-Output "self-test: FAIL"; exit 1
+          }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Emerge-Worklog-Windows
+          path: release/Emerge-Worklog-Windows.exe
+
+      - name: Attach to the release
+        if: ${{ inputs.upload }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ inputs.tag }}" release/Emerge-Worklog-Windows.exe --clobber
